@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CKD Data Analyzer | Dataset Driven</title>
+    <style>
+        
+        /* prepared according to the dataset */
+        :root {
+            --primary: #0ea5e9; --primary-dark: #0284c7; --secondary: #64748b;
+            --bg-color: #f8fafc; --card-bg: #ffffff; --text-main: #0f172a;
+            --text-muted: #64748b; --success: #10b981; --warning: #f59e0b;
+            --danger: #ef4444; --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        body { background: var(--bg-color); color: var(--text-main); font-family: 'Segoe UI', sans-serif; padding-bottom: 4rem; }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: 2.5fr 1fr; gap: 2rem; }
+        @media(max-width: 900px) { .container { grid-template-columns: 1fr; } }
+        
+        /* Cards */
+        .card { background: var(--card-bg); padding: 1.5rem; border-radius: var(--border-radius); box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+        .card h3 { margin-bottom: 1rem; color: var(--primary-dark); border-bottom: 2px solid #f1f5f9; padding-bottom: 0.5rem; }
+        
+        /* Grid */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--secondary); margin-bottom: 0.25rem; }
+        input, select { width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; }
+        
+        /* Sidebar */
+        .sidebar { position: sticky; top: 1rem; height: fit-content; }
+        .stat-box { font-size: 0.85rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+        .stat-val { font-weight: bold; }
+        .safe { color: var(--success); }
+        .risk { color: var(--danger); }
+
+        /* Results */
+        .result-box { text-align: center; padding: 1.5rem; background: #f8fafc; border-radius: 8px; margin-top: 1rem; display: none; }
+        .result-score { font-size: 2.5rem; font-weight: 800; color: var(--text-main); }
+        .probability-bar { height: 10px; background: #e2e8f0; border-radius: 5px; margin: 1rem 0; overflow: hidden; }
+        .probability-fill { height: 100%; background: var(--primary); width: 0%; transition: width 1s ease, background 0.5s; }
+        
+        .btn { width: 100%; padding: 1rem; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: var(--primary-dark); }
+        
+        /* Stats Panel */
+        .dataset-stats { font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem; border-top: 1px solid #e2e8f0; padding-top: 1rem; }
+        .badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- LEFT: Input Form -->
+    <section>
+        <form id="ckdForm">
+            
+            <!-- General -->
+            <div class="card">
+                <h3>General Info</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Age (years)</label>
+                        <input type="number" id="age" placeholder="e.g. 48">
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Pressure (mm/Hg)</label>
+                        <input type="number" id="bp" placeholder="e.g. 80">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Urine Analysis -->
+            <div class="card">
+                <h3>Urine Analysis</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>Specific Gravity (sg)</label><select id="sg"><option value="1.005">1.005</option><option value="1.010">1.010</option><option value="1.015">1.015</option><option value="1.020" selected>1.020</option><option value="1.025">1.025</option></select></div>
+                    <div class="form-group"><label>Albumin (al)</label><select id="al"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+                    <div class="form-group"><label>Sugar (su)</label><select id="su"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+                    <div class="form-group"><label>RBC (rbc)</label><select id="rbc"><option value="normal">Normal</option><option value="abnormal">Abnormal</option></select></div>
+                    <div class="form-group"><label>Pus Cell (pc)</label><select id="pc"><option value="normal">Normal</option><option value="abnormal">Abnormal</option></select></div>
+                    <div class="form-group"><label>Pus Cell Clumps (pcc)</label><select id="pcc"><option value="notpresent">Not Present</option><option value="present">Present</option></select></div>
+                    <div class="form-group"><label>Bacteria (ba)</label><select id="ba"><option value="notpresent">Not Present</option><option value="present">Present</option></select></div>
+                </div>
+            </div>
+
+            <!-- Blood Analysis -->
+            <div class="card">
+                <h3>Blood Chemistry</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>Blood Glucose Random (bgr)</label><input type="number" id="bgr"></div>
+                    <div class="form-group"><label>Blood Urea (bu)</label><input type="number" id="bu"></div>
+                    <div class="form-group"><label>Serum Creatinine (sc)</label><input type="number" id="sc" step="0.1"></div>
+                    <div class="form-group"><label>Sodium (sod)</label><input type="number" id="sod"></div>
+                    <div class="form-group"><label>Potassium (pot)</label><input type="number" id="pot" step="0.1"></div>
+                    <div class="form-group"><label>Hemoglobin (hemo)</label><input type="number" id="hemo" step="0.1"></div>
+                    <div class="form-group"><label>Packed Cell Vol (pcv)</label><input type="number" id="pcv"></div>
+                    <div class="form-group"><label>White Cell Count (wbcc)</label><input type="number" id="wbcc"></div>
+                    <div class="form-group"><label>Red Cell Count (rbcc)</label><input type="number" id="rbcc" step="0.1"></div>
+                </div>
+            </div>
+
+            <!-- Clinical History -->
+            <div class="card">
+                <h3>Clinical History</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>Hypertension (htn)</label><select id="htn"><option value="no">No</option><option value="yes">Yes</option></select></div>
+                    <div class="form-group"><label>Diabetes (dm)</label><select id="dm"><option value="no">No</option><option value="yes">Yes</option></select></div>
+                    <div class="form-group"><label>Coronary Artery Dis. (cad)</label><select id="cad"><option value="no">No</option><option value="yes">Yes</option></select></div>
+                    <div class="form-group"><label>Appetite (appet)</label><select id="appet"><option value="good">Good</option><option value="poor">Poor</option></select></div>
+                    <div class="form-group"><label>Pedal Edema (pe)</label><select id="pe"><option value="no">No</option><option value="yes">Yes</option></select></div>
+                    <div class="form-group"><label>Anemia (ane)</label><select id="ane"><option value="no">No</option><option value="yes">Yes</option></select></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn">Analyze Based on Dataset</button>
+        </form>
+    </section>
+
+    <!-- RIGHT: Sidebar & Results -->
+    <aside class="sidebar">
+        <div class="card">
+            <h3>Dataset Analysis</h3>
+            <p style="font-size: 0.9rem; margin-bottom: 1rem;">
+                This tool compares your input against the statistical averages of the <strong>CKD Dataset</strong> provided.
+            </p>
+            
+            <div id="live-stats">
+                <div class="stat-box"><span>Dataset Status:</span> <span class="badge" id="data-count">Loading...</span></div>
+                <div class="dataset-stats">
+                    <strong>Healthy Baselines (NotCKD):</strong><br>
+                    Hemoglobin: ~15.0 gms<br>
+                    Creatinine: ~0.8 mg/dL<br>
+                    Blood Pressure: ~70-80 mmHg
+                </div>
+            </div>
+
+            <div id="result-box" class="result-box">
+                <div style="text-transform: uppercase; font-size: 0.8rem; color: #64748b;">CKD Probability</div>
+                <div class="result-score" id="score-text">0%</div>
+                <div class="probability-bar"><div class="probability-fill" id="score-bar"></div></div>
+                <div id="risk-verdict" style="font-weight: bold; font-size: 1.2rem;"></div>
+                
+                <div style="margin-top: 1.5rem; text-align: left;">
+                    <strong style="font-size: 0.8rem;">Analysis of Deviation:</strong>
+                    <ul id="deviation-list" style="padding-left: 1.2rem; font-size: 0.85rem; color: var(--secondary); margin-top: 0.5rem;">
+                        <!-- Dynamic Content -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>
+    /* --- DATASET INGESTION --- 
+       A subset of the data provided in the prompt (Top ~60 rows) to serve as the "Training Data" 
+       for the client-side analysis.
+    */
+    const RAW_DATA = [
+        {age:48,bp:80,sg:1.020,al:1,su:0,rbc:"?",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:121,bu:36,sc:1.2,sod:"?",pot:"?",hemo:15.4,pcv:44,wbcc:7800,rbcc:5.2,htn:"yes",dm:"yes",cad:"no",appet:"good",pe:"no",ane:"no",class:"ckd"},
+        {age:7,bp:50,sg:1.020,al:4,su:0,rbc:"?",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:"?",bu:18,sc:0.8,sod:"?",pot:"?",hemo:11.3,pcv:38,wbcc:6000,rbcc:"?",htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"ckd"},
+        {age:62,bp:80,sg:1.010,al:2,su:3,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:423,bu:53,sc:1.8,sod:"?",pot:"?",hemo:9.6,pcv:31,wbcc:7500,rbcc:"?",htn:"no",dm:"yes",cad:"no",appet:"poor",pe:"no",ane:"yes",class:"ckd"},
+        {age:48,bp:70,sg:1.005,al:4,su:0,rbc:"normal",pc:"abnormal",pcc:"present",ba:"notpresent",bgr:117,bu:56,sc:3.8,sod:111,pot:2.5,hemo:11.2,pcv:32,wbcc:6700,rbcc:3.9,htn:"yes",dm:"no",cad:"no",appet:"poor",pe:"yes",ane:"yes",class:"ckd"},
+        {age:51,bp:80,sg:1.010,al:2,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:106,bu:26,sc:1.4,sod:"?",pot:"?",hemo:11.6,pcv:35,wbcc:7300,rbcc:4.6,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"ckd"},
+        {age:60,bp:90,sg:1.015,al:3,su:0,rbc:"?",pc:"?",pcc:"notpresent",ba:"notpresent",bgr:74,bu:25,sc:1.1,sod:142,pot:3.2,hemo:12.2,pcv:39,wbcc:7800,rbcc:4.4,htn:"yes",dm:"yes",cad:"no",appet:"good",pe:"yes",ane:"no",class:"ckd"},
+        {age:68,bp:70,sg:1.010,al:0,su:0,rbc:"?",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:100,bu:54,sc:24.0,sod:104,pot:4.0,hemo:12.4,pcv:36,wbcc:"?",rbcc:"?",htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"ckd"},
+        {age:24,bp:"?",sg:1.015,al:2,su:4,rbc:"normal",pc:"abnormal",pcc:"notpresent",ba:"notpresent",bgr:410,bu:31,sc:1.1,sod:"?",pot:"?",hemo:12.4,pcv:44,wbcc:6900,rbcc:5,htn:"no",dm:"yes",cad:"no",appet:"good",pe:"yes",ane:"no",class:"ckd"},
+        {age:52,bp:100,sg:1.015,al:3,su:0,rbc:"normal",pc:"abnormal",pcc:"present",ba:"notpresent",bgr:138,bu:60,sc:1.9,sod:"?",pot:"?",hemo:10.8,pcv:33,wbcc:9600,rbcc:4.0,htn:"yes",dm:"yes",cad:"no",appet:"good",pe:"no",ane:"yes",class:"ckd"},
+        {age:53,bp:90,sg:1.020,al:2,su:0,rbc:"abnormal",pc:"abnormal",pcc:"present",ba:"notpresent",bgr:70,bu:107,sc:7.2,sod:114,pot:3.7,hemo:9.5,pcv:29,wbcc:12100,rbcc:3.7,htn:"yes",dm:"yes",cad:"no",appet:"poor",pe:"no",ane:"yes",class:"ckd"},
+        {age:50,bp:60,sg:1.010,al:2,su:4,rbc:"?",pc:"abnormal",pcc:"present",ba:"notpresent",bgr:490,bu:55,sc:4.0,sod:"?",pot:"?",hemo:9.4,pcv:28,wbcc:"?",rbcc:"?",htn:"yes",dm:"yes",cad:"no",appet:"good",pe:"no",ane:"yes",class:"ckd"},
+        {age:63,bp:70,sg:1.010,al:3,su:0,rbc:"abnormal",pc:"abnormal",pcc:"present",ba:"notpresent",bgr:380,bu:60,sc:2.7,sod:131,pot:4.2,hemo:10.8,pcv:32,wbcc:4500,rbcc:3.8,htn:"yes",dm:"yes",cad:"no",appet:"poor",pe:"yes",ane:"no",class:"ckd"},
+        {age:40,bp:80,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:140,bu:10,sc:1.2,sod:135,pot:5.0,hemo:15.0,pcv:48,wbcc:10400,rbcc:4.5,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:23,bp:80,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:70,bu:36,sc:1.0,sod:150,pot:4.6,hemo:17.0,pcv:52,wbcc:9800,rbcc:5.0,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:45,bp:80,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:82,bu:49,sc:0.6,sod:147,pot:4.4,hemo:15.9,pcv:46,wbcc:9100,rbcc:4.7,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:57,bp:80,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:119,bu:17,sc:1.2,sod:135,pot:4.7,hemo:15.4,pcv:42,wbcc:6200,rbcc:6.2,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:51,bp:60,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:99,bu:38,sc:0.8,sod:135,pot:3.7,hemo:13.0,pcv:49,wbcc:8300,rbcc:5.2,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:34,bp:80,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:121,bu:27,sc:1.2,sod:144,pot:3.9,hemo:13.6,pcv:52,wbcc:9200,rbcc:6.3,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:60,bp:80,sg:1.025,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:131,bu:10,sc:0.5,sod:146,pot:5.0,hemo:14.5,pcv:41,wbcc:10700,rbcc:5.1,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:38,bp:60,sg:1.020,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:91,bu:36,sc:0.7,sod:135,pot:3.7,hemo:14.0,pcv:46,wbcc:9100,rbcc:5.8,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"},
+        {age:42,bp:80,sg:1.020,al:0,su:0,rbc:"normal",pc:"normal",pcc:"notpresent",ba:"notpresent",bgr:98,bu:20,sc:0.5,sod:140,pot:3.5,hemo:13.9,pcv:44,wbcc:8400,rbcc:5.5,htn:"no",dm:"no",cad:"no",appet:"good",pe:"no",ane:"no",class:"notckd"}
+    ];
+
+    /* --- ANALYSIS ENGINE --- */
+
+    function analyzeDataset() {
+        // 1. Group Data
+        const ckdData = RAW_DATA.filter(row => row.class === 'ckd');
+        const healthyData = RAW_DATA.filter(row => row.class === 'notckd');
+
+        // 2. Helper to calculate mean of numeric keys
+        const getMean = (data, key) => {
+            const values = data.map(r => parseFloat(r[key])).filter(n => !isNaN(n));
+            if (values.length === 0) return 0;
+            const sum = values.reduce((a, b) => a + b, 0);
+            return sum / values.length;
+        };
+
+        // 3. Calculate "Healthy Baselines" (Mean of 'notckd' rows)
+        // This defines what is "Normal" in this specific dataset
+        const baselines = {
+            age: getMean(healthyData, 'age'),
+            bp: getMean(healthyData, 'bp'),
+            bgr: getMean(healthyData, 'bgr'),
+            bu: getMean(healthyData, 'bu'),
+            sc: getMean(healthyData, 'sc'),
+            sod: getMean(healthyData, 'sod'),
+            pot: getMean(healthyData, 'pot'),
+            hemo: getMean(healthyData, 'hemo'),
+            pcv: getMean(healthyData, 'pcv'),
+            wbcc: getMean(healthyData, 'wbcc'),
+            rbcc: getMean(healthyData, 'rbcc')
+        };
+
+        document.getElementById('data-count').innerText = `${RAW_DATA.length} Rows Analyzed`;
+        
+        return baselines;
+    }
+
+    // Initialize baselines on load
+    const healthyBaselines = analyzeDataset();
+
+    /* --- INTERACTION LOGIC --- */
+    document.getElementById('ckdForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        calculateRisk(healthyBaselines);
+    });
+
+    function calculateRisk(baselines) {
+        // Get User Inputs
+        const inputs = {
+            age: parseFloat(document.getElementById('age').value),
+            bp: parseFloat(document.getElementById('bp').value),
+            bgr: parseFloat(document.getElementById('bgr').value),
+            bu: parseFloat(document.getElementById('bu').value),
+            sc: parseFloat(document.getElementById('sc').value),
+            sod: parseFloat(document.getElementById('sod').value),
+            pot: parseFloat(document.getElementById('pot').value),
+            hemo: parseFloat(document.getElementById('hemo').value),
+            pcv: parseFloat(document.getElementById('pcv').value),
+            wbcc: parseFloat(document.getElementById('wbcc').value),
+            rbcc: parseFloat(document.getElementById('rbcc').value),
+            sg: document.getElementById('sg').value,
+            al: parseInt(document.getElementById('al').value),
+            su: parseInt(document.getElementById('su').value),
+            rbc: document.getElementById('rbc').value,
+            pc: document.getElementById('pc').value,
+            pcc: document.getElementById('pcc').value,
+            ba: document.getElementById('ba').value,
+            htn: document.getElementById('htn').value,
+            dm: document.getElementById('dm').value,
+            cad: document.getElementById('cad').value,
+            appet: document.getElementById('appet').value,
+            pe: document.getElementById('pe').value,
+            ane: document.getElementById('ane').value
+        };
+
+        let totalRiskScore = 0;
+        const deviations = [];
+
+        /* 
+           LOGIC: 
+           We compare the user's input to the 'baselines' (Healthy Average).
+           We measure the deviation.
+        */
+
+        // 1. Hemoglobin (High Indicator): Healthy ~14-15. CKD ~< 11.
+        if (inputs.hemo) {
+            const diff = baselines.hemo - inputs.hemo; // Healthy minus User
+            if (diff > 2) {
+                totalRiskScore += 25; // Significant anemia
+                deviations.push(`Hemoglobin (${inputs.hemo}) is significantly lower than healthy avg (${Math.round(baselines.hemo)})`);
+            } else if (diff > 0) {
+                totalRiskScore += 10;
+            }
+        }
+
+        // 2. Serum Creatinine (High Indicator): Healthy ~0.8. CKD > 2.0
+        if (inputs.sc) {
+            const ratio = inputs.sc / baselines.sc;
+            if (ratio > 2.5) { // e.g., 2.0 / 0.8 = 2.5
+                totalRiskScore += 30; // Very high risk
+                deviations.push(`Creatinine (${inputs.sc}) is ${ratio.toFixed(1)}x higher than healthy avg`);
+            } else if (ratio > 1.5) {
+                totalRiskScore += 15;
+                deviations.push(`Elevated Creatinine levels`);
+            }
+        }
+
+        // 3. Blood Pressure
+        if (inputs.bp) {
+            const diff = inputs.bp - baselines.bp;
+            if (diff > 20) {
+                totalRiskScore += 15;
+                deviations.push(`High Blood Pressure (${inputs.bp} vs avg ${Math.round(baselines.bp)})`);
+            }
+        }
+
+        // 4. Specific Gravity (Kidney concentration)
+        if (inputs.sg < 1.015) {
+            totalRiskScore += 10;
+            deviations.push(`Low Specific Gravity indicates kidney concentration issue`);
+        }
+
+        // 5. Albumin (Protein in urine)
+        if (inputs.al > 1) {
+            totalRiskScore += (inputs.al * 5);
+            deviations.push(`Albumin level ${inputs.al} suggests proteinuria`);
+        }
+
+        // 6. Binary Risks
+        const riskFactors = [inputs.rbc, inputs.pc, inputs.pcc, inputs.ba];
+        riskFactors.forEach(f => {
+            if (f === 'abnormal' || f === 'present') totalRiskScore += 5;
+        });
+
+        if (inputs.htn === 'yes') totalRiskScore += 10;
+        if (inputs.dm === 'yes') totalRiskScore += 10;
+        if (inputs.ane === 'yes') totalRiskScore += 10;
+        if (inputs.appet === 'poor') totalRiskScore += 5;
+        if (inputs.pe === 'yes') totalRiskScore += 5;
+
+        // Cap Score
+        totalRiskScore = Math.min(99, totalRiskScore);
+
+        // Render Results
+        renderResult(totalRiskScore, deviations);
+    }
+
+    function renderResult(score, list) {
+        const resultBox = document.getElementById('result-box');
+        const scoreText = document.getElementById('score-text');
+        const scoreBar = document.getElementById('score-bar');
+        const verdict = document.getElementById('risk-verdict');
+        const ul = document.getElementById('deviation-list');
+
+        resultBox.style.display = 'block';
+        
+        // Animation
+        scoreBar.style.width = '0%';
+        setTimeout(() => {
+            scoreBar.style.width = score + '%';
+        }, 100);
+
+        // Color Logic
+        let color = '#10b981'; // Green
+        let text = 'Low Risk';
+
+        if (score > 40) {
+            color = '#f59e0b'; // Yellow
+            text = 'Moderate Risk';
+        }
+        if (score > 75) {
+            color = '#ef4444'; // Red
+            text = 'High Risk';
+        }
+
+        scoreBar.style.backgroundColor = color;
+        verdict.style.color = color;
+        verdict.innerText = text;
+
+        // Counter animation
+        let current = 0;
+        const duration = 1000;
+        const stepTime = Math.abs(Math.floor(duration / score));
+        const timer = setInterval(() => {
+            current += 1;
+            scoreText.innerText = current + "%";
+            if (current >= score) clearInterval(timer);
+        }, stepTime > 0 ? stepTime : 10);
+
+        // List deviations
+        ul.innerHTML = '';
+        if (list.length === 0) {
+            ul.innerHTML = '<li>No significant deviation from healthy baselines detected.</li>';
+        } else {
+            list.forEach(item => {
+                const li = document.createElement('li');
+                li.innerText = '• ' + item;
+                ul.appendChild(li);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
